@@ -1,6 +1,6 @@
 "use client";
 import { isOffline, reportOffline, reportOnline } from "./connection";
-import type { DictEntry, DictExamples, DictSearch } from "./dictionary";
+import type { DictEntry, DictExamples, DictSearch, DictSegment } from "./dictionary";
 import { DICT_CACHE, dictFileUrl, OFFLINE_DICT_FILES } from "./dictionary-offline";
 import type { DictReply, DictRequest } from "./dictionary-worker";
 import type { JDictEntry, JDictExamples, JDictSearch } from "./jdict";
@@ -166,6 +166,10 @@ function lookup<T>(url: string, lang: Lang, op: DictRequest["op"], args: unknown
 
 export const searchDictionary = (q: string, signal?: AbortSignal) =>
   lookup<DictSearch>(`/api/dictionary/search?q=${encodeURIComponent(q)}`, "zh", "search", [q], signal, (r) => !r.groups.length);
+/** A Mandarin line split into dictionary words, each with its best readings. */
+export const segmentText = (text: string, signal?: AbortSignal) =>
+  lookup<{ segments: DictSegment[] }>(`/api/dictionary/segment?text=${encodeURIComponent(text)}`, "zh", "segment", [text], signal, (r) => !r.segments.some((s) => s.entries.length))
+    .then((r) => r.segments);
 export const loadEntry = (id: number, signal?: AbortSignal) =>
   lookup<{ entry: DictEntry | null }>(`/api/dictionary/entry/${id}`, "zh", "entry", [id], signal, (r) => !r.entry).then((r) => r.entry);
 export const loadExamples = (word: string, offset: number, signal?: AbortSignal) =>

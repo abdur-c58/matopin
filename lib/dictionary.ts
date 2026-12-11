@@ -36,6 +36,11 @@ export type DictSummary = {
   classifiers: DictClassifier[];
 };
 
+/** One piece of a line split into dictionary words: a word with its best readings, or a run that isn't Chinese (no entries). */
+export type DictSegment = { text: string; entries: DictSummary[] };
+/** The most characters one split takes. */
+export const MAX_SEGMENT_TEXT = 200;
+
 export type DictGroupKind = "hanzi" | "pinyin" | "english" | "phrase";
 export type DictGroup = { kind: DictGroupKind; label: string; results: DictSummary[] };
 export type DictSearch = { query: string; groups: DictGroup[] };

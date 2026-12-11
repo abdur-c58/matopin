@@ -26,7 +26,7 @@ const services = {
   ja: createJDictionary(createJaCall(source<JaWords, JaSentence[]>("ja"))),
 };
 
-export type DictRequest = { id: number; lang: Lang; op: "search" | "entry" | "examples"; args: unknown[] };
+export type DictRequest = { id: number; lang: Lang; op: "search" | "entry" | "examples" | "segment"; args: unknown[] };
 export type DictReply = { id: number; result?: unknown; error?: string };
 
 self.addEventListener("message", async (event: MessageEvent<DictRequest>) => {

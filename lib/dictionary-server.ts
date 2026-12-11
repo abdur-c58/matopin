@@ -4,8 +4,8 @@
  * `call` is injectable so scripts/test-dictionary.mts can run the same code on freshly built data.
  */
 import {
-  type DictCharacter, type DictEntry, type DictExample, type DictExamples, type DictGroup, type DictSearch, type DictSummary,
-  englishKey, hanOnly, hasHanChars, markPinyinText, matchesEnglish, matchesPinyin, MAX_QUERY, parsePinyin, syllablesOf, tatoebaUrl,
+  type DictCharacter, type DictEntry, type DictExample, type DictExamples, type DictGroup, type DictSearch, type DictSegment, type DictSummary,
+  englishKey, hanOnly, hasHanChars, markPinyinText, matchesEnglish, matchesPinyin, MAX_QUERY, MAX_SEGMENT_TEXT, parsePinyin, syllablesOf, tatoebaUrl,
 } from "./dictionary";
 
 export type DictCall = <T>(fn: string, args: Record<string, unknown>) => Promise<T>;
@@ -63,6 +63,7 @@ export function createDictionary(call: DictCall) {
   const searches = new Cache<DictSearch>();
   const entries = new Cache<DictEntry | null>();
   const examples = new Cache<DictExamples>();
+  const segments = new Cache<{ segments: DictSegment[] }>();
 
   async function searchHanzi(text: string): Promise<DictGroup[]> {
     const han = hanOnly(text);
@@ -133,6 +134,14 @@ export function createDictionary(call: DictCall) {
           })),
         };
       }, (r) => r.examples.length > 0);
+    },
+
+    /** Splits a line into dictionary words, longest known word first, for hovering words on a card. */
+    segment(raw: string): Promise<{ segments: DictSegment[] }> {
+      const text = raw.normalize("NFC").trim();
+      if (!hasHanChars(text)) return Promise.resolve({ segments: [] });
+      const capped = [...text].slice(0, MAX_SEGMENT_TEXT).join("");
+      return segments.get(capped, async () => ({ segments: await call<DictSegment[]>("segment", { p_text: capped }) }), (r) => r.segments.some((s) => s.entries.length > 0));
     },
 
     status: () => call<Record<string, string>>("status", {}),

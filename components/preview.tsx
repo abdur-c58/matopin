@@ -5,6 +5,7 @@ import { hasKana, LANG_INFO } from "@/lib/lang";
 import { CARD_KIND_LABELS, type Card, dialogueTurns, exampleLines, exampleSpoken, hasExample, isConversation, rubyPieces, toneOf, wordSpoken } from "@/lib/cards";
 import { useCardLang } from "./lang-context";
 import { useAi } from "./profiles";
+import { WordHover } from "./word-hover";
 import { Button } from "./ui";
 
 /** Tone-coloured pinyin. Kana readings have no tones, so they stay plain. */
@@ -40,7 +41,8 @@ export function ToneLegend({ className = "flex" }: { className?: string }) {
 }
 
 export function RubyLine({ hanzi, pinyin, large = false }: { hanzi: string; pinyin: string; large?: boolean }) {
-  const lang = LANG_INFO[useCardLang()].speech;
+  const cardLang = useCardLang();
+  const lang = LANG_INFO[cardLang].speech;
   const pySize = large ? "text-sm" : "text-[11px]";
   const length = [...hanzi.trim()].length;
   const ziSize = large ? (length > 8 ? "text-2xl" : length > 3 ? "text-4xl" : "text-6xl") : "text-lg";
@@ -54,14 +56,23 @@ export function RubyLine({ hanzi, pinyin, large = false }: { hanzi: string; piny
       </span>
     );
   }
+  const piece = (i: number) => (
+    <span key={i} className="inline-flex flex-col items-center px-0.5">
+      <span data-reading className={`font-medium leading-tight ${pySize} ${hasKana(pieces[i].py) ? "text-muted" : ""}`} style={pieces[i].py && !hasKana(pieces[i].py) ? { color: `var(--color-tone-${toneOf(pieces[i].py)})` } : undefined}>{pieces[i].py || "\u00a0"}</span>
+      <span className={`font-hanzi leading-tight ${ziSize}`}>{pieces[i].zi}</span>
+    </span>
+  );
+  // Mandarin with one piece per character: pointing at a word highlights it and shows its dictionary meaning.
+  if (cardLang === "zh" && pieces.every((p) => [...p.zi].length === 1)) {
+    return (
+      <span data-ruby lang={lang} className="inline-flex flex-wrap items-end justify-center">
+        <WordHover chars={pieces.map((p) => p.zi)} render={piece} className="contents" />
+      </span>
+    );
+  }
   return (
     <span data-ruby lang={lang} className="inline-flex flex-wrap items-end justify-center">
-      {pieces.map((piece, i) => (
-        <span key={i} className="inline-flex flex-col items-center px-0.5">
-          <span data-reading className={`font-medium leading-tight ${pySize} ${hasKana(piece.py) ? "text-muted" : ""}`} style={piece.py && !hasKana(piece.py) ? { color: `var(--color-tone-${toneOf(piece.py)})` } : undefined}>{piece.py || "\u00a0"}</span>
-          <span className={`font-hanzi leading-tight ${ziSize}`}>{piece.zi}</span>
-        </span>
-      ))}
+      {pieces.map((_, i) => piece(i))}
     </span>
   );
 }
