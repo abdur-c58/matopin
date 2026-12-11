@@ -43,7 +43,8 @@ function Face({ item, revealed, hideReading, listening, onListen }: {
   item: QueueItem; revealed: boolean; hideReading: boolean; listening: ListenPart | null; onListen: (part: ListenPart) => void;
 }) {
   const { card, schedule } = item;
-  const word = <RubyLine hanzi={card.term} pinyin={card.reading} large />;
+  // Looking words up would give the answer away, so it only works once the answer shows.
+  const word = <RubyLine hanzi={card.term} pinyin={card.reading} large lookup={revealed} />;
   const meaning = <p className="text-2xl">{card.meaning || "—"}</p>;
   const lang = useCardLang();
   const voices = useAi()("voice");

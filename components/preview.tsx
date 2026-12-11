@@ -40,7 +40,8 @@ export function ToneLegend({ className = "flex" }: { className?: string }) {
   );
 }
 
-export function RubyLine({ hanzi, pinyin, large = false }: { hanzi: string; pinyin: string; large?: boolean }) {
+/** `lookup` lets pointing at a Mandarin word show its dictionary meaning; study cards turn it on once the answer shows. */
+export function RubyLine({ hanzi, pinyin, large = false, lookup = true }: { hanzi: string; pinyin: string; large?: boolean; lookup?: boolean }) {
   const cardLang = useCardLang();
   const lang = LANG_INFO[cardLang].speech;
   const pySize = large ? "text-sm" : "text-[11px]";
@@ -63,7 +64,7 @@ export function RubyLine({ hanzi, pinyin, large = false }: { hanzi: string; piny
     </span>
   );
   // Mandarin with one piece per character: pointing at a word highlights it and shows its dictionary meaning.
-  if (cardLang === "zh" && pieces.every((p) => [...p.zi].length === 1)) {
+  if (lookup && cardLang === "zh" && pieces.every((p) => [...p.zi].length === 1)) {
     return (
       <span data-ruby lang={lang} className="inline-flex flex-wrap items-end justify-center">
         <WordHover chars={pieces.map((p) => p.zi)} render={piece} className="contents" />
