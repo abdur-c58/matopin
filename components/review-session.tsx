@@ -353,8 +353,11 @@ export function ReviewSession({ scope, editHref, settingsHref }: { scope: string
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
+        // Space only ever shows the answer, so a thumb resting on it can't rate cards. A held key repeats, which
+        // would run through the deck, so repeats do nothing for either key.
+        if (event.repeat) return;
         if (!revealed) setShownKey(itemKey);
-        else grade(3);
+        else if (event.key === "Enter") grade(3);
       } else if (revealed && event.key >= "1" && event.key <= "4") {
         event.preventDefault();
         grade(Number(event.key) as Rating);
@@ -366,8 +369,18 @@ export function ReviewSession({ scope, editHref, settingsHref }: { scope: string
         toggleReading();
       }
     };
+    // Some browsers press the focused button when space is let go, which could still rate the card.
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (redoActive || event.key !== " ") return;
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
+      event.preventDefault();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   });
 
   const reviewableCount = deck?.cards.filter((card) => card.term.trim() || card.reading.trim() || card.meaning.trim()).length ?? 0;
